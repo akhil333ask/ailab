@@ -1,9 +1,9 @@
 import { useRef, useState, useCallback } from "react";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, Link, useLocation } from "wouter";
 
 const PROGRAMS: Record<string, { title: string; code: string }> = {
   "/": {
-    title: "GloVe Word Arithmetic",
+    title: "Program 1",
     code: `!pip install gensim
 from gensim.downloader import load
 
@@ -30,7 +30,7 @@ def ewr():
 ewr()`,
   },
   "/2": {
-    title: "Word2Vec t-SNE Visualization",
+    title: "Program 2",
     code: `!pip install gensim
 
 import gensim.downloader as api
@@ -73,7 +73,7 @@ for word in ['python', 'neural', 'server']:
     print(f"{word}: {get_similar_words(word)}")`,
   },
   "/3": {
-    title: "Medical Domain Word2Vec",
+    title: "Program 3",
     code: `!pip install gensim
 
 import gensim
@@ -106,13 +106,12 @@ print("\\n'doctor' - 'patient' + 'nurse' = ",
       model.wv.most_similar(positive=['doctor', 'nurse'], negative=['patient'])[0][0])`,
   },
   "/4": {
-    title: "Sentiment Classifier (Word2Vec)",
+    title: "Program 4",
     code: `!pip install gensim
 
 import numpy as np
 import gensim.downloader as api
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score
 
 print("Loading Word2Vec model...")
 model = api.load('word2vec-google-news-300')
@@ -153,7 +152,7 @@ for test_s in test_sentences:
     print(f"Sentence: '{test_s}' -> Predicted Sentiment: {sentiment}")`,
   },
   "/5": {
-    title: "Word Embedding Paragraph Generator",
+    title: "Program 5",
     code: `!pip install gensim
 
 import gensim.downloader as api
@@ -206,7 +205,7 @@ print(f"Similar words: {', '.join(similar)}")
 print(f"\\nGenerated Paragraph:\\n{create_paragraph(seed, similar)}")`,
   },
   "/6": {
-    title: "Hugging Face Sentiment Analysis",
+    title: "Program 6",
     code: `!pip install transformers
 
 from transformers import pipeline
@@ -230,6 +229,64 @@ for i, review in enumerate(reviews, 1):
     print(f"{i}. '{review[:50]}...' -> {label} (Confidence: {score})")`,
   },
 };
+
+const NAV_ITEMS = [
+  { label: "Program 1", path: "/" },
+  { label: "Program 2", path: "/2" },
+  { label: "Program 3", path: "/3" },
+  { label: "Program 4", path: "/4" },
+  { label: "Program 5", path: "/5" },
+  { label: "Program 6", path: "/6" },
+];
+
+function NavBar() {
+  const [location] = useLocation();
+
+  return (
+    <nav
+      style={{
+        position: "fixed",
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: "#252526",
+        borderTop: "1px solid #3e3e3e",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "6px",
+        padding: "10px 16px",
+        zIndex: 10000,
+      }}
+    >
+      {NAV_ITEMS.map(({ label, path }) => {
+        const isActive = location === path;
+        return (
+          <Link key={path} href={path}>
+            <span
+              style={{
+                display: "inline-block",
+                padding: "5px 14px",
+                borderRadius: "4px",
+                border: `1px solid ${isActive ? "#569cd6" : "#3e3e3e"}`,
+                backgroundColor: isActive ? "#1e3a5f" : "#2d2d2d",
+                color: isActive ? "#9cd6ff" : "#7a7a7a",
+                fontFamily: "'Fira Code', 'Cascadia Code', Consolas, Menlo, monospace",
+                fontSize: "12px",
+                cursor: "pointer",
+                userSelect: "none",
+                transition: "border-color 0.15s, background-color 0.15s, color 0.15s",
+              }}
+            >
+              {label}
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
 
 function CodePage({ path }: { path: string }) {
   const program = PROGRAMS[path] ?? PROGRAMS["/"];
@@ -259,46 +316,43 @@ function CodePage({ path }: { path: string }) {
   }, []);
 
   return (
-    <>
-      <div
-        onClick={handleClick}
+    <div
+      onClick={handleClick}
+      style={{
+        minHeight: "100vh",
+        width: "100%",
+        backgroundColor: "#1e1e1e",
+        cursor: "pointer",
+      }}
+    >
+      <pre
+        ref={preRef}
         style={{
           minHeight: "100vh",
-          width: "100%",
-          backgroundColor: "#1e1e1e",
-          cursor: "pointer",
+          padding: "24px",
+          paddingBottom: "72px",
+          color: "#d4d4d4",
+          fontFamily: "'Fira Code', 'Cascadia Code', Consolas, Menlo, monospace",
+          fontSize: "14px",
+          lineHeight: "1.6",
+          whiteSpace: "pre",
+          wordWrap: "normal",
+          overflowX: "auto",
+          userSelect: "text",
         }}
       >
-        <pre
-          ref={preRef}
-          style={{
-            minHeight: "100vh",
-            padding: "24px",
-            color: "#d4d4d4",
-            fontFamily:
-              "'Fira Code', 'Cascadia Code', Consolas, Menlo, monospace",
-            fontSize: "14px",
-            lineHeight: "1.6",
-            whiteSpace: "pre",
-            wordWrap: "normal",
-            overflowX: "auto",
-            userSelect: "text",
-          }}
-        >
-          {program.code}
-        </pre>
-      </div>
+        {program.code}
+      </pre>
 
       <div
         style={{
           position: "fixed",
-          bottom: "32px",
+          bottom: "60px",
           left: "50%",
           transform: "translateX(-50%)",
           backgroundColor: "#3a3a3a",
           color: "#d4d4d4",
-          fontFamily:
-            "'Fira Code', 'Cascadia Code', Consolas, Menlo, monospace",
+          fontFamily: "'Fira Code', 'Cascadia Code', Consolas, Menlo, monospace",
           fontSize: "13px",
           padding: "8px 20px",
           borderRadius: "6px",
@@ -312,7 +366,7 @@ function CodePage({ path }: { path: string }) {
       >
         Copied!
       </div>
-    </>
+    </div>
   );
 }
 
@@ -323,6 +377,7 @@ function App() {
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html, body, #root { width: 100%; height: 100%; }
         body { background-color: #1e1e1e; }
+        a { text-decoration: none; }
       `}</style>
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
         <Switch>
@@ -332,6 +387,7 @@ function App() {
             </Route>
           ))}
         </Switch>
+        <NavBar />
       </WouterRouter>
     </>
   );
