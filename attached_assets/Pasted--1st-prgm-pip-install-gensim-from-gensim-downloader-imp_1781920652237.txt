@@ -1,0 +1,278 @@
+# 1st prgm
+
+!pip install gensim
+from gensim.downloader import load
+
+print("Loading pre-trained GloVe model (50 dimensions)...")
+model = load("glove-wiki-gigaword-50")
+
+def ewr():
+    # 1. Word arithmetic: King - Man + Woman = Queen
+    result = model.most_similar(positive=['king', 'woman'], negative=['man'], topn=1)
+    print("\nking - man + woman = ?", result[0][0])
+    print("similarity:", result[0][1])
+    
+    # 2. Word arithmetic: Paris - France + Italy = Rome
+    result = model.most_similar(positive=['paris', 'italy'], negative=['france'], topn=1)
+    print("\nparis - france + italy = ?", result[0][0])
+    print("similarity:", result[0][1])
+    
+    # 3. Find similar words
+    result = model.most_similar(positive=['programming'], topn=5)
+    print("\nTop 5 words similar to 'programming':")
+    for word, similarity in result:
+        print(word, similarity)
+
+ewr()
+
+
+# 2nd prgm
+
+
+
+!pip install gensim
+
+# 2. Now import everything
+import gensim.downloader as api
+import numpy as np
+from sklearn.manifold import TSNE
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Load model (downloads ~1.6GB first time)
+print("Loading Word2Vec GoogleNews...")
+model = api.load('word2vec-google-news-300')
+
+# Tech domain words
+tech_words = ['computer', 'algorithm', 'neural', 'python', 'java', 'database',
+              'server', 'network', 'machine', 'learning']
+
+# Extract embeddings
+embeddings = np.array([model[word] for word in tech_words])
+words = np.array(tech_words)
+
+# t-SNE reduction to 2D
+tsne = TSNE(n_components=2, random_state=42, perplexity=5)
+embed_2d = tsne.fit_transform(embeddings)
+
+# Plot
+plt.figure(figsize=(10, 8))
+scatter = plt.scatter(embed_2d[:, 0], embed_2d[:, 1])
+for i, word in enumerate(words):
+    plt.annotate(word, (embed_2d[i, 0], embed_2d[i, 1]), xytext=(5, 2),
+                 textcoords='offset points')
+plt.title('t-SNE Visualization: Tech Word Embeddings')
+plt.xlabel('t-SNE Dimension 1')
+plt.ylabel('t-SNE Dimension 2')
+plt.grid(True)
+plt.show()
+
+# Function: 5 semantically similar words
+def get_similar_words(input_word, topn=5):
+    try:
+        similar = model.most_similar(input_word, topn=topn)
+        return [(word, round(sim, 3)) for word, sim in similar]
+    except:
+        return f"'{input_word}' not in vocabulary"
+
+# Examples
+print("\nSimilar words:")
+for word in ['python', 'neural', 'server']:
+    print(f"{word}: {get_similar_words(word)}")
+
+
+3rd program
+
+
+!pip install gensim
+
+import gensim
+from gensim.models import Word2Vec
+import numpy as np
+
+# Small medical corpus (tokenized sentences) - expand with real texts
+medical_corpus = [
+    ['patient', 'presents', 'fever', 'cough', 'diagnosed', 'pneumonia'],
+    ['doctor', 'prescribes', 'antibiotic', 'therapy', 'recovery'],
+    ['surgery', 'performed', 'anesthesia', 'complication', 'risk'],
+    ['nurse', 'monitors', 'vital', 'signs', 'blood', 'pressure'],
+    ['oncology', 'chemotherapy', 'tumor', 'metastasis', 'remission'],
+    ['radiology', 'xray', 'mri', 'scan', 'diagnosis'],
+    ['pharmacy', 'dispenses', 'medication', 'dosage', 'side', 'effects'],
+    ['emergency', 'trauma', 'resuscitation', 'intubation'],
+    ['cardiology', 'ekg', 'arrhythmia', 'stent', 'bypass'],
+    ['neurology', 'stroke', 'seizure', 'mri', 'therapy']
+] * 50  # Repeat for more training data
+
+# Train custom Word2Vec (skip-gram for rare terms)
+model = Word2Vec(sentences=medical_corpus, vector_size=50, window=5, 
+                 min_count=2, sg=1, epochs=20, workers=4)
+
+model.save("medical_word2vec.model")  # Save for reuse
+print("Medical Word2Vec trained!\n")
+
+# Analysis: Domain similarities
+print("Similar to 'pneumonia':", model.wv.most_similar('pneumonia', topn=5))
+print("Similar to 'surgery':", model.wv.most_similar('surgery', topn=5))
+
+# Word Math using our custom model
+print("\n'doctor' - 'patient' + 'nurse' = ",
+      model.wv.most_similar(positive=['doctor', 'nurse'], negative=['patient'])[0][0])
+
+
+4th 
+
+
+!pip install gensim
+
+import numpy as np
+import gensim.downloader as api
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+# 1. Load the pre-trained Word2Vec model
+print("Loading Word2Vec model...")
+model = api.load('word2vec-google-news-300')
+
+# 2. Sample Dataset: Sentences and their sentiments (1 = Positive, 0 = Negative)
+sentences = [
+    "i love this product it is amazing",
+    "this is the best movie i have ever seen",
+    "fantastic experience highly recommended",
+    "i hate this it is completely broken",
+    "worst service ever very disappointed",
+    "terrible quality do not buy this"
+]
+labels = [1, 1, 1, 0, 0, 0]  # 1 for positive, 0 for negative
+
+# 3. Helper function to calculate the average word vector for a sentence
+def get_sentence_vector(sentence, model):
+    words = sentence.split()
+    # Keep only the words that exist in the Word2Vec dictionary
+    valid_vectors = [model[word] for word in words if word in model]
+    
+    if len(valid_vectors) == 0:
+        return np.zeros(300)  # Return zeros if no words are found
+    
+    # Take the mathematical average of all word vectors in the sentence
+    return np.mean(valid_vectors, axis=0)
+
+# 4. Convert all sentences into numeric vectors
+X = np.array([get_sentence_vector(s, model) for s in sentences])
+y = np.array(labels)
+
+# 5. Train a simple Classifier (Logistic Regression)
+classifier = LogisticRegression()
+classifier.fit(X, y)
+print("Classifier trained successfully!\n")
+
+# 6. Test the model with brand new sentences
+test_sentences = [
+    "highly recommended wonderful experience",
+    "it is horrible and bad quality"
+]
+
+for test_s in test_sentences:
+    vector = get_sentence_vector(test_s, model).reshape(1, -1)
+    prediction = classifier.predict(vector)[0]
+    sentiment = "Positive" if prediction == 1 else "Negative"
+    print(f"Sentence: '{test_s}' -> Predicted Sentiment: {sentiment}")
+
+
+5th program
+
+
+
+!pip install gensim
+
+import gensim.downloader as api
+import random
+
+# Load lightweight pre-trained embeddings
+print("Loading GloVe embeddings (~400MB)...")
+model = api.load('glove-wiki-gigaword-100')
+
+def generate_similar_words(seed_word, topn=8):
+    """Retrieve top similar words."""
+    try:
+        similar = model.most_similar(seed_word, topn=topn)
+        return [word for word, _ in similar]
+    except KeyError:
+        return [seed_word] * topn  # Fallback if word is not in dictionary
+
+def create_paragraph(seed_word, similar_words, length=5):
+    """Construct a creative paragraph using seed + similar words."""
+    templates = [
+        "In the {adj1} realm of {noun1}, the {noun2} wandered through {places}, seeking {abstract1}.",
+        "The {noun1} discovered a {adj1} {noun2} hidden among {places}, filled with {abstract1}.",
+        "Amidst {places}, {noun1} confronted {noun2}, revealing truths of {abstract1}."
+    ]
+    
+    # Filtering words (with safety fallbacks added to prevent crashes)
+    nouns = [w for w in similar_words[:3] if len(w) > 4]
+    if not nouns: nouns = [seed_word] 
+    
+    adjs = [w for w in similar_words[3:6] if len(w) < 8]
+    if not adjs: adjs = [seed_word]
+        
+    abstracts = similar_words[6:]
+    if not abstracts: abstracts = [seed_word]
+        
+    places = nouns[1:] + [seed_word]
+
+    # Pick a random template
+    template = random.choice(templates)
+    
+    # Fill in the blanks
+    paragraph = template.format(
+        adj1=random.choice(adjs + [seed_word]),
+        noun1=random.choice(nouns + [seed_word]),
+        noun2=random.choice(nouns + [seed_word]), 
+        places=", ".join(places[:2]),
+        abstract1=random.choice(abstracts + [seed_word])
+    )
+    
+    return paragraph.capitalize()
+
+# Example usage
+seed = "adventure"
+similar = generate_similar_words(seed)
+
+print(f"\nSeed: {seed}")
+print(f"Similar words: {', '.join(similar)}")
+print(f"\nGenerated Paragraph:\n{create_paragraph(seed, similar)}")
+
+
+6th program
+
+
+
+!pip install transformers
+
+from transformers import pipeline
+
+# 1. Load pre-trained sentiment analysis pipeline
+print("Loading Hugging Face sentiment pipeline...")
+sentiment_pipeline = pipeline("sentiment-analysis")
+
+# 2. Real-world application: Analyse customer reviews
+reviews = [
+    "The product exceeded my expectations with fast delivery and excellent quality!",
+    "Service was poor, late delivery and damaged packaging. Very disappointed.",
+    "Average experience - works fine but nothing special about it.",
+    "Outstanding customer support resolved my issue within hours!",
+    "Overpriced for what it offers, expected much better performance."
+]
+
+# 3. Analyze and print the results
+print("\nSentiment Analysis Results:")
+for i, review in enumerate(reviews, 1):
+    # Run the model on the current review
+    result = sentiment_pipeline(review)[0]
+    
+    # Extract the label (Positive/Negative) and confidence score
+    label = result['label']
+    score = f"{result['score']:.4f}"
+    
+    # Print a truncated version of the review [:50] with its prediction
+    print(f"{i}. '{review[:50]}...' -> {label} (Confidence: {score})")
